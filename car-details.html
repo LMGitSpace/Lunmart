@@ -517,14 +517,23 @@
         <div class="company-logo">
             <a href="index.html"><img src="assets/img/lunmart-dark-logo.png" alt="" style="width: 200px; height: 70px;"></a>
         </div>
+        
         <div class="search-area">
-            <form>
-                <div class="form-inner">
-                    <input type="text" placeholder="Search car names or brands">
-                    <button type="submit"><i class="bi bi-search"></i></button>
-                </div>
-            </form>
+    <form id="topSearchForm">
+        <div class="form-inner">
+            <input
+                type="text"
+                id="productSearch"
+                placeholder="Search products, brands or categories"
+                autocomplete="off"
+            >
+            <button type="submit">
+                <i class="bi bi-search"></i>
+            </button>
         </div>
+    </form>
+</div>
+        
         <div class="topbar-right">
             <ul>
                 <li class="d-xl-flex d-none">
