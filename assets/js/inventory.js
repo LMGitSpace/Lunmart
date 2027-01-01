@@ -623,8 +623,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // SEARCH FORM SUBMISSION
     // ======================================
 
-    const searchForm =
-        document.querySelector(".product-search-area form");
+   const searchForm =
+    document.getElementById("topSearchForm");
 
 
     searchForm?.addEventListener("submit", event => {
