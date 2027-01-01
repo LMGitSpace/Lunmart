@@ -78,6 +78,99 @@ async function loadProducts() {
 
 
 // ======================================
+// NICE SELECT UPDATE
+// ======================================
+
+function updateNiceSelect(selectElement) {
+
+    if (window.jQuery && jQuery.fn.niceSelect && selectElement) {
+        jQuery(selectElement).niceSelect("update");
+    }
+
+}
+
+
+// ======================================
+// POPULATE BRAND FILTER
+// ======================================
+
+function populateBrandFilter(selectedCategory, preferredBrand = "") {
+
+    const brandFilter =
+        document.getElementById("brandFilter");
+
+    if (!brandFilter) return;
+
+    // No category selected: disable brand dropdown.
+
+    if (!selectedCategory) {
+
+        brandFilter.innerHTML =
+            '<option value="">Select a Category First</option>';
+
+        brandFilter.value = "";
+        brandFilter.disabled = true;
+
+        updateNiceSelect(brandFilter);
+
+        return;
+    }
+
+
+    // Get brands that have products in the selected category.
+
+    const brands = [...new Set(
+
+        allProducts
+
+            .filter(product =>
+                String(product.category || "").toLowerCase() ===
+                String(selectedCategory).toLowerCase()
+            )
+
+            .map(product =>
+                String(product.brand || "").trim()
+            )
+
+            .filter(Boolean)
+
+    )].sort((a, b) => a.localeCompare(b));
+
+
+    brandFilter.innerHTML =
+        '<option value="">All Brands</option>';
+
+
+    brands.forEach(brand => {
+
+        const option = document.createElement("option");
+
+        option.value = brand;
+        option.textContent = brand;
+
+        brandFilter.appendChild(option);
+
+    });
+
+
+    brandFilter.disabled = brands.length === 0;
+
+
+    // Restore brand from URL if it belongs to this category.
+
+    const matchingBrand = brands.find(brand =>
+        brand.toLowerCase() ===
+        String(preferredBrand).toLowerCase()
+    );
+
+    brandFilter.value = matchingBrand || "";
+
+    updateNiceSelect(brandFilter);
+
+}
+
+
+// ======================================
 // SET UP FILTERS
 // ======================================
 
@@ -89,99 +182,86 @@ function setupProductFilters() {
     const categoryFilter =
         document.getElementById("categoryFilter");
 
+    const budgetFilter =
+        document.getElementById("budgetFilter");
+
+
     const params = new URLSearchParams(
         window.location.search
     );
 
-    const urlBrand = params.get("brand");
-    const urlCategory = params.get("category");
-    const urlBudget = params.get("budget");
+    const urlBrand = params.get("brand") || "";
+    const urlCategory = params.get("category") || "";
+    const urlBudget = params.get("budget") || "";
 
 
-    // Populate brands
-
-    if (brandFilter) {
-
-        const brands = [
-            ...new Set(
-                allProducts
-                    .map(product => product.brand)
-                    .filter(Boolean)
-            )
-        ].sort();
-
-        brandFilter.innerHTML =
-            '<option value="">All Brands</option>';
-
-        brands.forEach(brand => {
-
-            brandFilter.innerHTML += `
-                <option value="${escapeHTML(brand)}">
-                    ${escapeHTML(brand)}
-                </option>
-            `;
-
-        });
-
-        brandFilter.value = urlBrand || "";
-    }
-
-
-    // Populate categories
+    // ======================================
+    // POPULATE CATEGORIES
+    // ======================================
 
     if (categoryFilter) {
 
-        const categories = [
-            ...new Set(
-                allProducts
-                    .map(product => product.category)
-                    .filter(Boolean)
-            )
-        ].sort();
+        const categories = [...new Set(
+
+            allProducts
+
+                .map(product =>
+                    String(product.category || "").trim()
+                )
+
+                .filter(Boolean)
+
+        )].sort((a, b) => a.localeCompare(b));
+
 
         categoryFilter.innerHTML =
             '<option value="">All Categories</option>';
 
+
         categories.forEach(category => {
 
-            categoryFilter.innerHTML += `
-                <option value="${escapeHTML(category)}">
-                    ${escapeHTML(category)}
-                </option>
-            `;
+            const option = document.createElement("option");
+
+            option.value = category;
+            option.textContent = category;
+
+            categoryFilter.appendChild(option);
 
         });
 
-        categoryFilter.value = urlCategory || "";
+
+        const matchingCategory = categories.find(category =>
+            category.toLowerCase() === urlCategory.toLowerCase()
+        );
+
+        categoryFilter.value = matchingCategory || "";
+
     }
 
 
-    // Budget
+    // ======================================
+    // POPULATE BRANDS
+    // ======================================
 
-    const budgetFilter =
-        document.getElementById("budgetFilter");
+    populateBrandFilter(
+        categoryFilter?.value || "",
+        urlBrand
+    );
+
+
+    // ======================================
+    // BUDGET
+    // ======================================
 
     if (budgetFilter) {
-        budgetFilter.value = urlBudget || "";
+        budgetFilter.value = urlBudget;
     }
 
 
-    // Update Nice Select if available
+    updateNiceSelect(categoryFilter);
+    updateNiceSelect(brandFilter);
+    updateNiceSelect(budgetFilter);
 
-    if (window.jQuery && jQuery.fn.niceSelect) {
-
-        if (brandFilter) {
-            jQuery(brandFilter).niceSelect("update");
-        }
-
-        if (categoryFilter) {
-            jQuery(categoryFilter).niceSelect("update");
-        }
-
-        if (budgetFilter) {
-            jQuery(budgetFilter).niceSelect("update");
-        }
-    }
 }
 
 
@@ -196,6 +276,7 @@ function applyProductFilters() {
 
     if (!inventoryContainer) return;
 
+
     const brand =
         document.getElementById("brandFilter")?.value || "";
 
@@ -209,34 +290,43 @@ function applyProductFilters() {
     let products = [...allProducts];
 
 
-    // Brand filter
-
-    if (brand) {
-
-        products = products.filter(product =>
-            product.brand?.toLowerCase() === brand.toLowerCase()
-        );
-
-    }
-
-
-    // Category filter
+    // ======================================
+    // CATEGORY FILTER
+    // ======================================
 
     if (category) {
 
         products = products.filter(product =>
-            product.category?.toLowerCase() === category.toLowerCase()
+            String(product.category || "").toLowerCase() ===
+            category.toLowerCase()
         );
 
     }
 
 
-    // Budget filter
+    // ======================================
+    // BRAND FILTER
+    // ======================================
+
+    if (brand) {
+
+        products = products.filter(product =>
+            String(product.brand || "").toLowerCase() ===
+            brand.toLowerCase()
+        );
+
+    }
+
+
+    // ======================================
+    // BUDGET FILTER
+    // ======================================
 
     if (budget) {
 
         const [minPrice, maxPrice] =
             budget.split("-").map(Number);
+
 
         if (
             Number.isFinite(minPrice) &&
@@ -253,10 +343,13 @@ function applyProductFilters() {
             });
 
         }
+
     }
 
 
-    // Search filter
+    // ======================================
+    // SEARCH FILTER
+    // ======================================
 
     const searchInput =
         document.getElementById("productSearch");
@@ -264,20 +357,25 @@ function applyProductFilters() {
     const searchTerm =
         searchInput?.value.trim().toLowerCase() || "";
 
+
     if (searchTerm) {
 
         products = products.filter(product => {
 
             return [
+
                 product.name,
                 product.brand,
                 product.category,
                 product.sku,
                 product.description
+
             ].some(value =>
+
                 String(value || "")
                     .toLowerCase()
                     .includes(searchTerm)
+
             );
 
         });
@@ -286,6 +384,7 @@ function applyProductFilters() {
 
 
     renderProducts(products);
+
 }
 
 
@@ -299,6 +398,7 @@ function renderProducts(products) {
         document.getElementById("inventoryContainer");
 
     if (!inventoryContainer) return;
+
 
     inventoryContainer.innerHTML = "";
 
@@ -336,6 +436,7 @@ function createProductCard(product) {
 
     let imageUrl = FALLBACK_IMAGE;
 
+
     if (product.coverImageId) {
 
         try {
@@ -352,12 +453,14 @@ function createProductCard(product) {
             console.error("Product image error:", error);
 
         }
+
     }
 
 
     const productName = escapeHTML(product.name);
     const brand = escapeHTML(product.brand || "");
     const category = escapeHTML(product.category || "");
+
     const productId = encodeURIComponent(product.$id);
 
     const price = Number(product.price || 0);
@@ -401,6 +504,7 @@ function createProductCard(product) {
 
                     </h5>
 
+
                     <div class="price-location">
 
                         <div class="price">
@@ -420,6 +524,7 @@ function createProductCard(product) {
                             }
 
                         </div>
+
 
                         <div class="location">
                             ${category}
@@ -469,20 +574,44 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("productSearch");
 
 
+    // ======================================
+    // BRAND CHANGE
+    // ======================================
+
     brandFilter?.addEventListener(
         "change",
         applyProductFilters
     );
 
-    categoryFilter?.addEventListener(
-        "change",
-        applyProductFilters
-    );
+
+    // ======================================
+    // CATEGORY CHANGE
+    // ======================================
+
+    categoryFilter?.addEventListener("change", () => {
+
+        // Reset brand when category changes.
+
+        populateBrandFilter(categoryFilter.value);
+
+        applyProductFilters();
+
+    });
+
+
+    // ======================================
+    // BUDGET CHANGE
+    // ======================================
 
     budgetFilter?.addEventListener(
         "change",
         applyProductFilters
     );
+
+
+    // ======================================
+    // SEARCH CHANGE
+    // ======================================
 
     searchInput?.addEventListener(
         "input",
@@ -490,30 +619,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     );
 
 
-    // Search form
+    // ======================================
+    // SEARCH FORM SUBMISSION
+    // ======================================
 
     const searchForm =
         document.querySelector(".product-search-area form");
+
 
     searchForm?.addEventListener("submit", event => {
 
         event.preventDefault();
 
+
         const params = new URLSearchParams();
 
-        if (brandFilter?.value) {
-            params.set("brand", brandFilter.value);
-        }
 
         if (categoryFilter?.value) {
             params.set("category", categoryFilter.value);
         }
 
+
+        if (brandFilter?.value && !brandFilter.disabled) {
+            params.set("brand", brandFilter.value);
+        }
+
+
         if (budgetFilter?.value) {
             params.set("budget", budgetFilter.value);
         }
 
+
+        const searchTerm = searchInput?.value.trim();
+
+        if (searchTerm) {
+            params.set("search", searchTerm);
+        }
+
+
         const query = params.toString();
+
 
         window.location.href = query
             ? `inventory.html?${query}`
@@ -522,7 +667,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
 
-    // Load products
+    // ======================================
+    // RESTORE SEARCH FROM URL
+    // ======================================
+
+    const initialSearch =
+        new URLSearchParams(window.location.search).get("search");
+
+
+    if (searchInput && initialSearch) {
+        searchInput.value = initialSearch;
+    }
+
+
+    // ======================================
+    // LOAD PRODUCTS
+    // ======================================
 
     await loadProducts();
 
@@ -535,8 +695,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const realtime = new Appwrite.Realtime(client);
 
+
         productRealtimeSubscription = realtime.subscribe(
+
             `tablesdb.${DATABASE_ID}.tables.${PRODUCTS_TABLE_ID}.rows`,
+
             response => {
 
                 console.log(
@@ -548,11 +711,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 loadProducts();
 
             }
+
         );
+
 
         console.log(
             "✅ Lunmart live product updates enabled"
         );
+
 
     } catch (error) {
 
