@@ -149,7 +149,11 @@ const stockQuantity = Number(
     document.getElementById("stockQuantity").value || 0
 );
 
-const status = document.getElementById("status").value;
+const existingProduct = editingCarId
+    ? allVehicles.find(product => product.$id === editingCarId)
+    : null;
+
+const status = existingProduct?.status || "Available";
 const color = document.getElementById("color").value.trim();
 
 const description = document.getElementById("description").value.trim();
