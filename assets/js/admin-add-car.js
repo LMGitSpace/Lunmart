@@ -134,19 +134,33 @@ carForm.addEventListener("submit", async (e) => {
             alert("Access denied.");
             return;
         }
-        const make = document.getElementById("make").value.trim();
-        const model = document.getElementById("model").value.trim();
-        const year = Number(document.getElementById("year").value);
-        const price = Number(document.getElementById("price").value);
-        const mileage = Number(document.getElementById("mileage").value || 0);
-        const transmission = document.getElementById("transmission").value.trim();
-        const fuelType = document.getElementById("fuelType").value.trim();
-        const color = document.getElementById("color").value.trim();
-        const location = document.getElementById("location").value.trim();
-        const vin = document.getElementById("vin").value.trim();
-        const description = document.getElementById("description").value.trim();
-        const coverFile = document.getElementById("coverImage").files[0];
-        const galleryFiles = Array.from(document.getElementById("galleryImages").files);
+       const name = document.getElementById("productName").value.trim();
+const sku = document.getElementById("sku").value.trim();
+const category = document.getElementById("category").value.trim();
+const subcategory = document.getElementById("subcategory").value.trim();
+const brand = document.getElementById("brand").value.trim();
+
+const price = Number(document.getElementById("price").value);
+
+const compareAtPrice = Number(
+    document.getElementById("compareAtPrice").value || 0
+);
+
+const stockQuantity = Number(
+    document.getElementById("stockQuantity").value || 0
+);
+
+const status = document.getElementById("status").value;
+const color = document.getElementById("color").value.trim();
+
+const description = document.getElementById("description").value.trim();
+
+const featured = document.getElementById("featured").checked;
+
+const coverFile = document.getElementById("coverImage").files[0];
+const galleryFiles = Array.from(
+    document.getElementById("galleryImages").files
+);
 
         if (!editingCarId && !coverFile) {
             alert("Please select a cover image.");
@@ -195,26 +209,24 @@ carForm.addEventListener("submit", async (e) => {
                 CARS_COLLECTION_ID,
                 editingCarId,
                 {
-                    name: `${year} ${make} ${model}`,
-                    make,
-                    model,
-                    year,
-                    price,
-                    mileage,
-                    transmission,
-                    fuelType,
-                    color,
-                    location,
-                    vin,
-                    description,
-                    status: existingCar.status || "Available",
-                    featured: existingCar.featured || false,
-                    coverImageId,
-                    galleryImageIds
-                }
+    name,
+    sku,
+    category,
+    subcategory,
+    brand,
+    price,
+    compareAtPrice,
+    stockQuantity,
+    color,
+    description,
+    status,
+    featured,
+    coverImageId,
+    galleryImageIds
+}
             );
 
-            alert("Vehicle updated successfully!");
+            alert("Product updated successfully!");
         } else {
             const coverUpload = await storage.createFile(
                 BUCKET_ID,
@@ -238,37 +250,35 @@ carForm.addEventListener("submit", async (e) => {
                 CARS_COLLECTION_ID,
                 Appwrite.ID.unique(),
                 {
-                    name: `${year} ${make} ${model}`,
-                    make,
-                    model,
-                    year,
-                    price,
-                    mileage,
-                    transmission,
-                    fuelType,
-                    color,
-                    location,
-                    vin,
-                    description,
-                    status: "Available",
-                    featured: false,
-                    coverImageId: coverUpload.$id,
-                    galleryImageIds
-                }
+    name,
+    sku,
+    category,
+    subcategory,
+    brand,
+    price,
+    compareAtPrice,
+    stockQuantity,
+    color,
+    description,
+    status,
+    featured,
+    coverImageId,
+    galleryImageIds
+}
             );
 
-            alert("Vehicle added successfully!");
+            alert("Product added successfully!");
         }
 
         editingCarId = null;
         carForm.reset();
 
         if (formTitle) {
-            formTitle.textContent = "Add Vehicle";
+            formTitle.textContent = "Add Product";
         }
 
         if (submitButton) {
-            submitButton.textContent = "Add Vehicle";
+            submitButton.textContent = "Save Product";
         }
 
         await loadVehicles();
@@ -364,26 +374,30 @@ function editVehicle(carId) {
         return;
     }
 
-    document.getElementById("make").value = car.make || "";
-    document.getElementById("model").value = car.model || "";
-    document.getElementById("year").value = car.year || "";
-    document.getElementById("price").value = car.price || "";
-    document.getElementById("mileage").value = car.mileage || "";
-    document.getElementById("transmission").value = car.transmission || "";
-    document.getElementById("fuelType").value = car.fuelType || "";
-    document.getElementById("color").value = car.color || "";
-    document.getElementById("location").value = car.location || "";
-    document.getElementById("vin").value = car.vin || "";
-    document.getElementById("description").value = car.description || "";
+   document.getElementById("productName").value = car.name || "";
+document.getElementById("sku").value = car.sku || "";
+document.getElementById("category").value = car.category || "";
+document.getElementById("subcategory").value = car.subcategory || "";
+document.getElementById("brand").value = car.brand || "";
+
+document.getElementById("price").value = car.price ?? "";
+document.getElementById("compareAtPrice").value = car.compareAtPrice ?? 0;
+document.getElementById("stockQuantity").value = car.stockQuantity ?? 0;
+
+document.getElementById("status").value = car.status || "Active";
+document.getElementById("color").value = car.color || "";
+document.getElementById("description").value = car.description || "";
+
+document.getElementById("featured").checked = Boolean(car.featured);
 
     editingCarId = carId;
 
     if (formTitle) {
-        formTitle.textContent = "Edit Vehicle";
+        formTitle.textContent = "Edit Product";
     }
 
     if (submitButton) {
-        submitButton.textContent = "Update Vehicle";
+        submitButton.textContent = "Save Product";
     }
 
     carForm.scrollIntoView({
