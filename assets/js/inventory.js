@@ -203,23 +203,29 @@ document.querySelector(".product-search-area form")
 // ======================================
 
 function createCarCard(car) {
-
     
-
-    let imageUrl = "assets/img/no-car.jpg";
+let imageUrl = "";
 
 if (car.coverImageId) {
+
     imageUrl = storage
         .getFileView(BUCKET_ID, car.coverImageId)
         .toString();
 
+    console.log("COVER IMAGE DEBUG:", {
+        product: car.name,
+        fileId: car.coverImageId,
+        bucketId: BUCKET_ID,
+        imageUrl: imageUrl
+    });
 
-    console.log("PRODUCT IMAGE DEBUG:", {
-    product: car.name,
-    coverImageId: car.coverImageId,
-    bucketId: BUCKET_ID,
-    imageUrl: imageUrl
-});
+} else {
+
+    console.warn(
+        "Product has no coverImageId:",
+        car.name,
+        car.$id
+    );
 }
 
     return `
