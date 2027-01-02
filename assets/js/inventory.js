@@ -204,12 +204,22 @@ document.querySelector(".product-search-area form")
 
 function createCarCard(car) {
 
+    
+
     let imageUrl = "assets/img/no-car.jpg";
 
 if (car.coverImageId) {
     imageUrl = storage
         .getFileView(BUCKET_ID, car.coverImageId)
         .toString();
+
+
+    console.log("PRODUCT IMAGE DEBUG:", {
+    product: car.name,
+    coverImageId: car.coverImageId,
+    bucketId: BUCKET_ID,
+    imageUrl: imageUrl
+});
 }
 
     return `
