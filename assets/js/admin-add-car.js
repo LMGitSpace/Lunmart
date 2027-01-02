@@ -312,53 +312,91 @@ function renderVehicleTable() {
     const searchTerm = vehicleSearch.value.trim().toLowerCase();
     const selectedStatus = vehicleStatusFilter.value;
 
-    const filteredVehicles = allVehicles.filter(car => {
-        const vehicleName = `${car.year || ""} ${car.make || ""} ${car.model || ""}`.toLowerCase();
+    const filteredProducts = allVehicles.filter(product => {
+        const searchableText = [
+            product.name,
+            product.sku,
+            product.category,
+            product.brand,
+            product.color
+        ].join(" ").toLowerCase();
+
         const matchesSearch =
-            !searchTerm ||
-            vehicleName.includes(searchTerm) ||
-            String(car.vin || "").toLowerCase().includes(searchTerm) ||
-            String(car.location || "").toLowerCase().includes(searchTerm);
+            !searchTerm || searchableText.includes(searchTerm);
 
         const matchesStatus =
             selectedStatus === "all" ||
-            car.status === selectedStatus;
+            product.status === selectedStatus;
 
         return matchesSearch && matchesStatus;
     });
 
-    if (!filteredVehicles.length) {
-        vehicleTableBody.innerHTML = `<tr><td colspan="9" class="table-message">No vehicles found.</td></tr>`;
+    if (!filteredProducts.length) {
+        vehicleTableBody.innerHTML = `
+            <tr>
+                <td colspan="10" class="table-message">
+                    No products found.
+                </td>
+            </tr>
+        `;
         return;
     }
 
-    vehicleTableBody.innerHTML = filteredVehicles.map(car => {
+    vehicleTableBody.innerHTML = filteredProducts.map(product => {
         const statusClass =
-            car.status === "Available"
+            product.status === "Available"
                 ? "status-available"
-                : car.status === "Reserved"
+                : product.status === "Reserved"
                     ? "status-reserved"
-                    : car.status === "Payment Pending"
+                    : product.status === "Payment Pending"
                         ? "status-pending"
                         : "status-other";
 
         return `
             <tr>
-                <td class="vehicle-name">${car.year || ""} ${car.make || ""} ${car.model || ""}</td>
-                <td>${car.year || "—"}</td>
-                <td>₦${Number(car.price || 0).toLocaleString()}</td>
-                <td>${Number(car.mileage || 0).toLocaleString()} km</td>
-                <td>${car.fuelType || "—"}</td>
-                <td>${car.location || "—"}</td>
-                <td><span class="status-badge ${statusClass}">${car.status || "Unknown"}</span></td>
-                <td>${car.featured ? "Yes" : "No"}</td>
+                <td class="vehicle-name">${product.name || "—"}</td>
+
+                <td>${product.sku || "—"}</td>
+
+                <td>${product.category || "—"}</td>
+
+                <td>${product.brand || "—"}</td>
+
+                <td>₦${Number(product.price || 0).toLocaleString()}</td>
+
+                <td>${Number(product.stockQuantity || 0).toLocaleString()}</td>
+
+                <td>${product.color || "—"}</td>
+
+                <td>
+                    <span class="status-badge ${statusClass}">
+                        ${product.status || "Unknown"}
+                    </span>
+                </td>
+
+                <td>${product.featured ? "Yes" : "No"}</td>
+
                 <td class="vehicle-actions">
-    ${car.status !== "Reserved" ? `
-        <button type="button" class="edit-vehicle-btn" data-car-id="${car.$id}">Edit</button>
-        <button type="button" class="reset-vehicle-btn" data-car-id="${car.$id}">Reset</button>
-    ` : ""}
-    <button type="button" class="delete-vehicle-btn" data-car-id="${car.$id}">Delete</button>
-</td>
+                    ${product.status !== "Reserved" ? `
+                        <button
+                            type="button"
+                            class="edit-vehicle-btn"
+                            data-car-id="${product.$id}"
+                        >Edit</button>
+
+                        <button
+                            type="button"
+                            class="reset-vehicle-btn"
+                            data-car-id="${product.$id}"
+                        >Reset</button>
+                    ` : ""}
+
+                    <button
+                        type="button"
+                        class="delete-vehicle-btn"
+                        data-car-id="${product.$id}"
+                    >Delete</button>
+                </td>
             </tr>
         `;
     }).join("");
