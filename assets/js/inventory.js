@@ -22,126 +22,137 @@ async function loadCars() {
         }
 
         const params = new URLSearchParams(window.location.search);
-        const urlBrand = params.get("brand");
-        const urlModel = params.get("model");
-        const urlBudget = params.get("budget");
 
-        const brandFilter = document.getElementById("brandFilter");
-        const modelFilter = document.getElementById("modelFilter");
-        const budgetFilter = document.getElementById("budgetFilter");
+const urlCategory = params.get("category") || "";
+const urlBrand = params.get("brand") || "";
+const urlBudget = params.get("budget") || "";
 
-        // Set Brand dropdown
-        if (brandFilter) {
-            if (urlBrand) {
-                const matchingBrand = [...brandFilter.options].find(option =>
-                    option.value.toLowerCase() === urlBrand.toLowerCase()
-                );
+const categoryFilter = document.getElementById("categoryFilter");
+const brandFilter = document.getElementById("brandFilter");
+const budgetFilter = document.getElementById("budgetFilter");
 
-                if (matchingBrand) {
-                    brandFilter.value = matchingBrand.value;
-                }
-            } else {
-                brandFilter.value = "";
-            }
-        }
-
-      // Build Model dropdown based on selected Brand
-function updateModelDropdown(selectedBrand = "") {
-    if (!modelFilter) return;
-
-    const models = [...new Set(
+// Populate Category dropdown
+if (categoryFilter) {
+    const categories = [...new Set(
         response.documents
-            .filter(car =>
-                !selectedBrand ||
-                (car.make && car.make.trim().toLowerCase() === selectedBrand.trim().toLowerCase())
-            )
-            .map(car => car.model)
+            .map(product => String(product.category || "").trim())
             .filter(Boolean)
-    )];
+    )].sort();
 
-    modelFilter.innerHTML = `<option value="">All Models</option>`;
+    categoryFilter.innerHTML = '<option value="">All Categories</option>';
 
-    models.forEach(model => {
-        modelFilter.innerHTML += `<option value="${model}">${model}</option>`;
+    categories.forEach(category => {
+        const option = document.createElement("option");
+        option.value = category;
+        option.textContent = category;
+        categoryFilter.appendChild(option);
     });
 
-    modelFilter.value = "";
-
-    $(modelFilter).niceSelect("update");
-}
-
-updateModelDropdown(urlBrand);
-
-if (urlModel) {
-    const matchingModel = [...modelFilter.options].find(option =>
-        option.value.toLowerCase() === urlModel.toLowerCase()
+    const matchingCategory = categories.find(category =>
+        category.toLowerCase() === urlCategory.toLowerCase()
     );
 
-    if (matchingModel) {
-        modelFilter.value = matchingModel.value;
-        $(modelFilter).niceSelect("update");
-    }
+    categoryFilter.value = matchingCategory || "";
 }
 
-// Update models and reset budget when brand changes
-$(document)
-    .off("change.inventory", "#brandFilter")
-    .on("change.inventory", "#brandFilter", function() {
-        updateModelDropdown(this.value);
+// Populate Brand dropdown based on selected Category
+function updateBrandDropdown(selectedCategory = "", preferredBrand = "") {
+    if (!brandFilter) return;
 
-        if (budgetFilter) {
-            budgetFilter.value = "";
-            $(budgetFilter).niceSelect("update");
-        }
-    });
+    if (!selectedCategory) {
+        brandFilter.innerHTML =
+            '<option value="">Select a Category First</option>';
 
-       // Set Budget dropdown
-if (budgetFilter) {
-    if (urlBudget) {
-        const matchingBudget = [...budgetFilter.options].find(option =>
-            option.value === urlBudget
-        );
+        brandFilter.value = "";
+        brandFilter.disabled = true;
 
-        if (matchingBudget) {
-            budgetFilter.value = matchingBudget.value;
-        }
-    } else {
-        budgetFilter.value = "";
+        $(brandFilter).niceSelect("update");
+        return;
     }
 
+    const brands = [...new Set(
+        response.documents
+            .filter(product =>
+                String(product.category || "").trim().toLowerCase() ===
+                selectedCategory.trim().toLowerCase()
+            )
+            .map(product => String(product.brand || "").trim())
+            .filter(Boolean)
+    )].sort();
+
+    brandFilter.innerHTML = '<option value="">All Brands</option>';
+
+    brands.forEach(brand => {
+        const option = document.createElement("option");
+        option.value = brand;
+        option.textContent = brand;
+        brandFilter.appendChild(option);
+    });
+
+    brandFilter.disabled = brands.length === 0;
+
+    const matchingBrand = brands.find(brand =>
+        brand.toLowerCase() === preferredBrand.toLowerCase()
+    );
+
+    brandFilter.value = matchingBrand || "";
+
+    $(brandFilter).niceSelect("update");
+}
+
+updateBrandDropdown(categoryFilter?.value || "", urlBrand);
+
+// Update brands whenever category changes
+$(document)
+    .off("change.inventory", "#categoryFilter")
+    .on("change.inventory", "#categoryFilter", function() {
+        updateBrandDropdown(this.value);
+
+        // Reset the previous brand when category changes
+        $(brandFilter).val("").niceSelect("update");
+    });
+
+if (categoryFilter) {
+    $(categoryFilter).niceSelect("update");
+}
+
+// Set Budget dropdown
+if (budgetFilter) {
+    budgetFilter.value = urlBudget;
     $(budgetFilter).niceSelect("update");
 }
 
         // Start with all cars
         let cars = response.documents;
 
-        // Filter by Brand
-        if (urlBrand) {
-            cars = cars.filter(car =>
-                car.make &&
-                car.make.trim().toLowerCase() === urlBrand.trim().toLowerCase()
-            );
-        }
+      // Filter by Category
+if (urlCategory) {
+    cars = cars.filter(product =>
+        String(product.category || "").trim().toLowerCase() ===
+        urlCategory.trim().toLowerCase()
+    );
+}
 
-        // Filter by Model
-        if (urlModel) {
-            cars = cars.filter(car =>
-                car.model &&
-                car.model.trim().toLowerCase() === urlModel.trim().toLowerCase()
-            );
-        }
+// Filter by Brand
+if (urlBrand) {
+    cars = cars.filter(product =>
+        String(product.brand || "").trim().toLowerCase() ===
+        urlBrand.trim().toLowerCase()
+    );
+}
 
-        // Filter by Budget
-        if (urlBudget) {
-            const [minPrice, maxPrice] = urlBudget.split("-").map(Number);
+// Filter by Budget
+if (urlBudget) {
+    const [minPrice, maxPrice] = urlBudget.split("-").map(Number);
 
-            if (!isNaN(minPrice) && !isNaN(maxPrice)) {
-                cars = cars.filter(car => {
-                    const price = Number(car.price);
-                    return price >= minPrice && price <= maxPrice;
-                });
-            }
-        }
+    if (!isNaN(minPrice) && !isNaN(maxPrice)) {
+        cars = cars.filter(product => {
+            const price = Number(product.price);
+
+            return price >= minPrice && price <= maxPrice;
+        });
+    }
+}
 
         inventoryContainer.innerHTML = "";
 
@@ -165,25 +176,26 @@ if (budgetFilter) {
 }
 
 
-document.querySelector(".product-search-area form").addEventListener("submit", function(event) {
-    event.preventDefault();
+document.querySelector(".product-search-area form")
+    .addEventListener("submit", function(event) {
+        event.preventDefault();
 
-    const brand = document.getElementById("brandFilter").value;
-    const model = document.getElementById("modelFilter").value;
-    const budget = document.getElementById("budgetFilter").value;
+        const category = document.getElementById("categoryFilter").value;
+        const brand = document.getElementById("brandFilter").value;
+        const budget = document.getElementById("budgetFilter").value;
 
-    const params = new URLSearchParams();
+        const params = new URLSearchParams();
 
-    if (brand) params.set("brand", brand);
-    if (model) params.set("model", model);
-    if (budget) params.set("budget", budget);
+        if (category) params.set("category", category);
+        if (brand) params.set("brand", brand);
+        if (budget) params.set("budget", budget);
 
-    const newUrl = params.toString()
-        ? `inventory.html?${params.toString()}`
-        : "inventory.html";
+        const newUrl = params.toString()
+            ? `inventory.html?${params.toString()}`
+            : "inventory.html";
 
-    window.location.replace(newUrl);
-});
+        window.location.replace(newUrl);
+    });
 
 
 // ======================================
@@ -212,7 +224,7 @@ function createCarCard(car) {
 
             <img
                 src="${imageUrl}"
-                alt="${car.make}"
+                alt="${car.name}"
                 style="width:100%;height:220px;object-fit:cover;">
 
         </div>
@@ -221,9 +233,9 @@ function createCarCard(car) {
 
             <h5>
 
-                <a href="car-details.html?id=${car.$id}">
-                    ${car.make} ${car.model} ${car.year}
-                </a>
+               <a href="car-details.html?id=${car.$id}">
+                  ${car.name}
+               </a>
 
             </h5>
 
@@ -241,7 +253,7 @@ function createCarCard(car) {
 
                     <i class="bi bi-geo-alt"></i>
 
-                    ${car.location}
+                    ${car.category || ""}
 
                 </div>
 
