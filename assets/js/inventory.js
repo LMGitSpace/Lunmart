@@ -1,732 +1,307 @@
-
 // ======================================
-// LUNMART - LOAD PRODUCTS FROM APPWRITE
-// ======================================
-
-let allProducts = [];
-let productRealtimeSubscription = null;
-
-const FALLBACK_IMAGE = "assets/img/no-product.jpg";
-
-
-// ======================================
-// HTML ESCAPING
+// Load Cars From Appwrite
 // ======================================
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
+async function loadCars() {
+    try {
+       const response = await databases.listDocuments(
+    DATABASE_ID,
+    CARS_COLLECTION_ID,
+    [
+        Appwrite.Query.equal("status", "Available")
+    ]
+);
+
+        console.log("Cars:", response.documents);
+
+        const inventoryContainer = document.getElementById("inventoryContainer");
+
+        if (!inventoryContainer) {
+            console.error("inventoryContainer not found.");
+            return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const urlBrand = params.get("brand");
+        const urlModel = params.get("model");
+        const urlBudget = params.get("budget");
+
+        const brandFilter = document.getElementById("brandFilter");
+        const modelFilter = document.getElementById("modelFilter");
+        const budgetFilter = document.getElementById("budgetFilter");
+
+        // Set Brand dropdown
+        if (brandFilter) {
+            if (urlBrand) {
+                const matchingBrand = [...brandFilter.options].find(option =>
+                    option.value.toLowerCase() === urlBrand.toLowerCase()
+                );
+
+                if (matchingBrand) {
+                    brandFilter.value = matchingBrand.value;
+                }
+            } else {
+                brandFilter.value = "";
+            }
+        }
+
+      // Build Model dropdown based on selected Brand
+function updateModelDropdown(selectedBrand = "") {
+    if (!modelFilter) return;
+
+    const models = [...new Set(
+        response.documents
+            .filter(car =>
+                !selectedBrand ||
+                (car.make && car.make.trim().toLowerCase() === selectedBrand.trim().toLowerCase())
+            )
+            .map(car => car.model)
+            .filter(Boolean)
+    )];
+
+    modelFilter.innerHTML = `<option value="">All Models</option>`;
+
+    models.forEach(model => {
+        modelFilter.innerHTML += `<option value="${model}">${model}</option>`;
+    });
+
+    modelFilter.value = "";
+
+    $(modelFilter).niceSelect("update");
 }
 
+updateModelDropdown(urlBrand);
 
-// ======================================
-// LOAD PRODUCTS
-// ======================================
+if (urlModel) {
+    const matchingModel = [...modelFilter.options].find(option =>
+        option.value.toLowerCase() === urlModel.toLowerCase()
+    );
 
-async function loadProducts() {
+    if (matchingModel) {
+        modelFilter.value = matchingModel.value;
+        $(modelFilter).niceSelect("update");
+    }
+}
 
-    const inventoryContainer =
-        document.getElementById("inventoryContainer");
+// Update models and reset budget when brand changes
+$(document)
+    .off("change.inventory", "#brandFilter")
+    .on("change.inventory", "#brandFilter", function() {
+        updateModelDropdown(this.value);
 
-    if (!inventoryContainer) {
-        console.error("Product inventory container not found.");
-        return;
+        if (budgetFilter) {
+            budgetFilter.value = "";
+            $(budgetFilter).niceSelect("update");
+        }
+    });
+
+       // Set Budget dropdown
+if (budgetFilter) {
+    if (urlBudget) {
+        const matchingBudget = [...budgetFilter.options].find(option =>
+            option.value === urlBudget
+        );
+
+        if (matchingBudget) {
+            budgetFilter.value = matchingBudget.value;
+        }
+    } else {
+        budgetFilter.value = "";
     }
 
-    inventoryContainer.innerHTML = `
-        <div class="col-12 text-center">
-            <p>Loading products...</p>
-        </div>
-    `;
+    $(budgetFilter).niceSelect("update");
+}
 
-    try {
+        // Start with all cars
+        let cars = response.documents;
 
-        const response = await tablesDB.listRows({
-            databaseId: DATABASE_ID,
-            tableId: PRODUCTS_TABLE_ID,
-            queries: [
-                Appwrite.Query.equal("status", ["active"]),
-                Appwrite.Query.limit(100)
-            ]
+        // Filter by Brand
+        if (urlBrand) {
+            cars = cars.filter(car =>
+                car.make &&
+                car.make.trim().toLowerCase() === urlBrand.trim().toLowerCase()
+            );
+        }
+
+        // Filter by Model
+        if (urlModel) {
+            cars = cars.filter(car =>
+                car.model &&
+                car.model.trim().toLowerCase() === urlModel.trim().toLowerCase()
+            );
+        }
+
+        // Filter by Budget
+        if (urlBudget) {
+            const [minPrice, maxPrice] = urlBudget.split("-").map(Number);
+
+            if (!isNaN(minPrice) && !isNaN(maxPrice)) {
+                cars = cars.filter(car => {
+                    const price = Number(car.price);
+                    return price >= minPrice && price <= maxPrice;
+                });
+            }
+        }
+
+        inventoryContainer.innerHTML = "";
+
+        if (cars.length === 0) {
+            inventoryContainer.innerHTML = `
+                <div class="col-12 text-center">
+                    <h3>No vehicles found.</h3>
+                    <p>No vehicles match your selected filters.</p>
+                </div>
+            `;
+            return;
+        }
+
+        cars.forEach(car => {
+            inventoryContainer.innerHTML += createCarCard(car);
         });
-
-        allProducts = response.rows || [];
-
-        console.log("Lunmart products:", allProducts);
-
-        setupProductFilters();
-
-        applyProductFilters();
 
     } catch (error) {
-
-        console.error("Error loading products:", error);
-
-        inventoryContainer.innerHTML = `
-            <div class="col-12 text-center">
-                <h3>Unable to load products.</h3>
-                <p>Please try again later.</p>
-            </div>
-        `;
+        console.error("Error loading cars:", error);
     }
 }
 
 
-// ======================================
-// NICE SELECT UPDATE
-// ======================================
+document.querySelector(".product-search-area form").addEventListener("submit", function(event) {
+    event.preventDefault();
 
-function updateNiceSelect(selectElement) {
+    const brand = document.getElementById("brandFilter").value;
+    const model = document.getElementById("modelFilter").value;
+    const budget = document.getElementById("budgetFilter").value;
 
-    if (window.jQuery && jQuery.fn.niceSelect && selectElement) {
-        jQuery(selectElement).niceSelect("update");
-    }
+    const params = new URLSearchParams();
 
-}
+    if (brand) params.set("brand", brand);
+    if (model) params.set("model", model);
+    if (budget) params.set("budget", budget);
 
+    const newUrl = params.toString()
+        ? `inventory.html?${params.toString()}`
+        : "inventory.html";
 
-// ======================================
-// POPULATE BRAND FILTER
-// ======================================
-
-function populateBrandFilter(selectedCategory, preferredBrand = "") {
-
-    const brandFilter =
-        document.getElementById("brandFilter");
-
-    if (!brandFilter) return;
-
-    // No category selected: disable brand dropdown.
-
-    if (!selectedCategory) {
-
-        brandFilter.innerHTML =
-            '<option value="">Select a Category First</option>';
-
-        brandFilter.value = "";
-        brandFilter.disabled = true;
-
-        updateNiceSelect(brandFilter);
-
-        return;
-    }
-
-
-    // Get brands that have products in the selected category.
-
-    const brands = [...new Set(
-
-        allProducts
-
-            .filter(product =>
-                String(product.category || "").toLowerCase() ===
-                String(selectedCategory).toLowerCase()
-            )
-
-            .map(product =>
-                String(product.brand || "").trim()
-            )
-
-            .filter(Boolean)
-
-    )].sort((a, b) => a.localeCompare(b));
-
-
-    brandFilter.innerHTML =
-        '<option value="">All Brands</option>';
-
-
-    brands.forEach(brand => {
-
-        const option = document.createElement("option");
-
-        option.value = brand;
-        option.textContent = brand;
-
-        brandFilter.appendChild(option);
-
-    });
-
-
-    brandFilter.disabled = brands.length === 0;
-
-
-    // Restore brand from URL if it belongs to this category.
-
-    const matchingBrand = brands.find(brand =>
-        brand.toLowerCase() ===
-        String(preferredBrand).toLowerCase()
-    );
-
-    brandFilter.value = matchingBrand || "";
-
-    updateNiceSelect(brandFilter);
-
-}
+    window.location.replace(newUrl);
+});
 
 
 // ======================================
-// SET UP FILTERS
+// Create Car Card
 // ======================================
 
-function setupProductFilters() {
+function createCarCard(car) {
 
-    const brandFilter =
-        document.getElementById("brandFilter");
+    let imageUrl = "assets/img/no-car.jpg";
 
-    const categoryFilter =
-        document.getElementById("categoryFilter");
+    if (car.coverImageId) {
 
-    const budgetFilter =
-        document.getElementById("budgetFilter");
-
-
-    const params = new URLSearchParams(
-        window.location.search
-    );
-
-    const urlBrand = params.get("brand") || "";
-    const urlCategory = params.get("category") || "";
-    const urlBudget = params.get("budget") || "";
-
-
-    // ======================================
-    // POPULATE CATEGORIES
-    // ======================================
-
-    if (categoryFilter) {
-
-        const categories = [...new Set(
-
-            allProducts
-
-                .map(product =>
-                    String(product.category || "").trim()
-                )
-
-                .filter(Boolean)
-
-        )].sort((a, b) => a.localeCompare(b));
-
-
-        categoryFilter.innerHTML =
-            '<option value="">All Categories</option>';
-
-
-        categories.forEach(category => {
-
-            const option = document.createElement("option");
-
-            option.value = category;
-            option.textContent = category;
-
-            categoryFilter.appendChild(option);
-
-        });
-
-
-        const matchingCategory = categories.find(category =>
-            category.toLowerCase() === urlCategory.toLowerCase()
-        );
-
-        categoryFilter.value = matchingCategory || "";
+        imageUrl = storage
+            .getFileView(BUCKET_ID, car.coverImageId)
+            .toString();
 
     }
-
-
-    // ======================================
-    // POPULATE BRANDS
-    // ======================================
-
-    populateBrandFilter(
-        categoryFilter?.value || "",
-        urlBrand
-    );
-
-
-    // ======================================
-    // BUDGET
-    // ======================================
-
-    if (budgetFilter) {
-        budgetFilter.value = urlBudget;
-    }
-
-
-    updateNiceSelect(categoryFilter);
-    updateNiceSelect(brandFilter);
-    updateNiceSelect(budgetFilter);
-
-}
-
-
-// ======================================
-// APPLY PRODUCT FILTERS
-// ======================================
-
-function applyProductFilters() {
-
-    const inventoryContainer =
-        document.getElementById("inventoryContainer");
-
-    if (!inventoryContainer) return;
-
-
-    const brand =
-        document.getElementById("brandFilter")?.value || "";
-
-    const category =
-        document.getElementById("categoryFilter")?.value || "";
-
-    const budget =
-        document.getElementById("budgetFilter")?.value || "";
-
-
-    let products = [...allProducts];
-
-
-    // ======================================
-    // CATEGORY FILTER
-    // ======================================
-
-    if (category) {
-
-        products = products.filter(product =>
-            String(product.category || "").toLowerCase() ===
-            category.toLowerCase()
-        );
-
-    }
-
-
-    // ======================================
-    // BRAND FILTER
-    // ======================================
-
-    if (brand) {
-
-        products = products.filter(product =>
-            String(product.brand || "").toLowerCase() ===
-            brand.toLowerCase()
-        );
-
-    }
-
-
-    // ======================================
-    // BUDGET FILTER
-    // ======================================
-
-    if (budget) {
-
-        const [minPrice, maxPrice] =
-            budget.split("-").map(Number);
-
-
-        if (
-            Number.isFinite(minPrice) &&
-            Number.isFinite(maxPrice)
-        ) {
-
-            products = products.filter(product => {
-
-                const price = Number(product.price);
-
-                return price >= minPrice &&
-                       price <= maxPrice;
-
-            });
-
-        }
-
-    }
-
-
-    // ======================================
-    // SEARCH FILTER
-    // ======================================
-
-    const searchInput =
-        document.getElementById("productSearch");
-
-    const searchTerm =
-        searchInput?.value.trim().toLowerCase() || "";
-
-
-    if (searchTerm) {
-
-        products = products.filter(product => {
-
-            return [
-
-                product.name,
-                product.brand,
-                product.category,
-                product.sku,
-                product.description
-
-            ].some(value =>
-
-                String(value || "")
-                    .toLowerCase()
-                    .includes(searchTerm)
-
-            );
-
-        });
-
-    }
-
-
-    renderProducts(products);
-
-}
-
-
-// ======================================
-// RENDER PRODUCTS
-// ======================================
-
-function renderProducts(products) {
-
-    const inventoryContainer =
-        document.getElementById("inventoryContainer");
-
-    if (!inventoryContainer) return;
-
-
-    inventoryContainer.innerHTML = "";
-
-
-    if (!products.length) {
-
-        inventoryContainer.innerHTML = `
-            <div class="col-12 text-center">
-                <h3>No products found.</h3>
-                <p>Try changing your search or filters.</p>
-            </div>
-        `;
-
-        return;
-    }
-
-
-    products.forEach(product => {
-
-        inventoryContainer.insertAdjacentHTML(
-            "beforeend",
-            createProductCard(product)
-        );
-
-    });
-
-}
-
-
-// ======================================
-// CREATE PRODUCT CARD
-// ======================================
-
-function createProductCard(product) {
-
-    let imageUrl = FALLBACK_IMAGE;
-
-
-    if (product.coverImageId) {
-
-        try {
-
-            imageUrl = storage
-                .getFileView(
-                    BUCKET_ID,
-                    product.coverImageId
-                )
-                .toString();
-
-        } catch (error) {
-
-            console.error("Product image error:", error);
-
-        }
-
-    }
-
-
-    const productName = escapeHTML(product.name);
-    const brand = escapeHTML(product.brand || "");
-    const category = escapeHTML(product.category || "");
-
-    const productId = encodeURIComponent(product.$id);
-
-    const price = Number(product.price || 0);
-
-    const compareAtPrice =
-        Number(product.compareAtPrice || 0);
-
 
     return `
 
-        <div class="col-xl-3 col-lg-4 col-md-6">
+<div class="col-xl-3 col-lg-4 col-md-6">
 
-            <div class="product-card">
+    <div class="product-card">
 
-                <div class="product-img">
+        <div class="product-img">
 
-                    <img
-                        src="${imageUrl}"
-                        alt="${productName}"
-                        loading="lazy"
-                        onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"
-                        style="
-                            width:100%;
-                            height:220px;
-                            object-fit:cover;
-                        "
-                    >
+            <img
+                src="${imageUrl}"
+                alt="${car.make}"
+                style="width:100%;height:220px;object-fit:cover;">
+
+        </div>
+
+        <div class="product-content">
+
+            <h5>
+
+                <a href="car-details.html?id=${car.$id}">
+                    ${car.make} ${car.model} ${car.year}
+                </a>
+
+            </h5>
+
+            <div class="price-location">
+
+                <div class="price">
+
+                    <strong>
+                        ₦${Number(car.price).toLocaleString()}
+                    </strong>
 
                 </div>
 
+                <div class="location">
 
-                <div class="product-content">
+                    <i class="bi bi-geo-alt"></i>
 
-                    <small>${brand}</small>
-
-                    <h5>
-
-                        <a href="product-details.html?id=${productId}">
-                            ${productName}
-                        </a>
-
-                    </h5>
-
-
-                    <div class="price-location">
-
-                        <div class="price">
-
-                            <strong>
-                                ₦${price.toLocaleString("en-NG")}
-                            </strong>
-
-                            ${
-                                compareAtPrice > price
-                                ? `
-                                    <del>
-                                        ₦${compareAtPrice.toLocaleString("en-NG")}
-                                    </del>
-                                `
-                                : ""
-                            }
-
-                        </div>
-
-
-                        <div class="location">
-                            ${category}
-                        </div>
-
-                    </div>
-
-
-                    <div class="content-btm">
-
-                        <a
-                            class="view-btn2"
-                            href="product-details.html?id=${productId}"
-                        >
-                            View Product
-                        </a>
-
-                    </div>
+                    ${car.location}
 
                 </div>
 
             </div>
 
+            <div class="content-btm">
+
+                <a
+                    class="view-btn2"
+                    href="car-details.html?id=${car.$id}">
+
+                    View Details
+
+                </a>
+
+            </div>
+
         </div>
 
-    `;
+    </div>
+
+</div>
+
+`;
 
 }
 
 
-// ======================================
-// FILTER EVENTS
-// ======================================
 
+// ======================================
+// Load Page + Appwrite Realtime
+// ======================================
 document.addEventListener("DOMContentLoaded", async () => {
-
-    const brandFilter =
-        document.getElementById("brandFilter");
-
-    const categoryFilter =
-        document.getElementById("categoryFilter");
-
-    const budgetFilter =
-        document.getElementById("budgetFilter");
-
-    const searchInput =
-        document.getElementById("productSearch");
-
-
-    // ======================================
-    // BRAND CHANGE
-    // ======================================
-
-    brandFilter?.addEventListener(
-        "change",
-        applyProductFilters
-    );
-
-
-    // ======================================
-    // CATEGORY CHANGE
-    // ======================================
-
-    categoryFilter?.addEventListener("change", () => {
-
-        // Reset brand when category changes.
-
-        populateBrandFilter(categoryFilter.value);
-
-        applyProductFilters();
-
-    });
-
-
-    // ======================================
-    // BUDGET CHANGE
-    // ======================================
-
-    budgetFilter?.addEventListener(
-        "change",
-        applyProductFilters
-    );
-
-
-    // ======================================
-    // SEARCH CHANGE
-    // ======================================
-
-    searchInput?.addEventListener(
-        "input",
-        applyProductFilters
-    );
-
-
-    // ======================================
-    // SEARCH FORM SUBMISSION
-    // ======================================
-
-   const searchForm =
-    document.getElementById("topSearchForm");
-
-
-    searchForm?.addEventListener("submit", event => {
-
-        event.preventDefault();
-
-
-        const params = new URLSearchParams();
-
-
-        if (categoryFilter?.value) {
-            params.set("category", categoryFilter.value);
-        }
-
-
-        if (brandFilter?.value && !brandFilter.disabled) {
-            params.set("brand", brandFilter.value);
-        }
-
-
-        if (budgetFilter?.value) {
-            params.set("budget", budgetFilter.value);
-        }
-
-
-        const searchTerm = searchInput?.value.trim();
-
-        if (searchTerm) {
-            params.set("search", searchTerm);
-        }
-
-
-        const query = params.toString();
-
-
-        window.location.href = query
-            ? `inventory.html?${query}`
-            : "inventory.html";
-
-    });
-
-
-    // ======================================
-    // RESTORE SEARCH FROM URL
-    // ======================================
-
-    const initialSearch =
-        new URLSearchParams(window.location.search).get("search");
-
-
-    if (searchInput && initialSearch) {
-        searchInput.value = initialSearch;
-    }
-
-
-    // ======================================
-    // LOAD PRODUCTS
-    // ======================================
-
-    await loadProducts();
-
-
-    // ======================================
-    // APPWRITE REALTIME
-    // ======================================
+    await loadCars();
 
     try {
-
         const realtime = new Appwrite.Realtime(client);
 
-
-        productRealtimeSubscription = realtime.subscribe(
-
-            `tablesdb.${DATABASE_ID}.tables.${PRODUCTS_TABLE_ID}.rows`,
-
-            response => {
-
+        const subscription = await realtime.subscribe(
+            `tablesdb.${DATABASE_ID}.tables.${CARS_COLLECTION_ID}.rows`,
+            (response) => {
                 console.log(
-                    "Lunmart product update:",
+                    "🔄 Inventory update received:",
                     response.events,
                     response.payload
                 );
 
-                loadProducts();
-
+                // Reload inventory so Reserved cars disappear.
+                loadCars();
             }
-
         );
 
+        console.log("✅ Live inventory updates enabled");
 
-        console.log(
-            "✅ Lunmart live product updates enabled"
-        );
-
+        window.carInventoryRealtimeSubscription = subscription;
 
     } catch (error) {
-
         console.error(
-            "Realtime connection failed:",
+            "❌ Failed to enable live inventory updates:",
             error
         );
-
     }
-
 });
