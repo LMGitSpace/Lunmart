@@ -137,7 +137,6 @@ carForm.addEventListener("submit", async (e) => {
        const name = document.getElementById("productName").value.trim();
 const sku = document.getElementById("sku").value.trim();
 const category = document.getElementById("category").value.trim();
-const subcategory = document.getElementById("subcategory").value.trim();
 const brand = document.getElementById("brand").value.trim();
 
 const price = Number(document.getElementById("price").value);
@@ -212,7 +211,6 @@ const galleryFiles = Array.from(
     name,
     sku,
     category,
-    subcategory,
     brand,
     price,
     compareAtPrice,
@@ -253,7 +251,6 @@ const galleryFiles = Array.from(
     name,
     sku,
     category,
-    subcategory,
     brand,
     price,
     compareAtPrice,
@@ -377,7 +374,6 @@ function editVehicle(carId) {
    document.getElementById("productName").value = car.name || "";
 document.getElementById("sku").value = car.sku || "";
 document.getElementById("category").value = car.category || "";
-document.getElementById("subcategory").value = car.subcategory || "";
 document.getElementById("brand").value = car.brand || "";
 
 document.getElementById("price").value = car.price ?? "";
