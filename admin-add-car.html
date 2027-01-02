@@ -350,28 +350,35 @@ button:hover {
 
     <form id="carForm">
 
-        <input type="text" id="make" placeholder="Make" required>
+<input type="text" id="productName" placeholder="Product Name" required>
 
-        <input type="text" id="model" placeholder="Model" required>
+<input type="text" id="sku" placeholder="SKU">
 
-        <input type="number" id="year" placeholder="Year" required>
+<input type="text" id="category" placeholder="Category" required>
 
-        <input type="number" id="price" placeholder="Price" required>
+<input type="text" id="subcategory" placeholder="Subcategory">
 
-        <input type="number" id="mileage" placeholder="Mileage">
+<input type="text" id="brand" placeholder="Brand">
 
-        <input type="text" id="transmission" placeholder="Transmission">
+<input type="number" id="price" placeholder="Selling Price" min="0" step="0.01" required>
 
-        <input type="text" id="fuelType" placeholder="Fuel Type">
+<input type="number" id="compareAtPrice" placeholder="Previous Price" min="0" step="0.01">
 
-        <input type="text" id="color" placeholder="Color">
+<input type="number" id="stockQuantity" placeholder="Stock Quantity" min="0" step="1">
 
-        <input type="text" id="location" placeholder="Location">
+<select id="status" required>
+    <option value="Active">Active</option>
+    <option value="Draft">Draft</option>
+</select>
 
-        <input type="text" id="vin" placeholder="Enter VIN Number">
+<input type="text" id="color" placeholder="Color">
 
-        <textarea id="description" placeholder="Vehicle Description"></textarea>
+<textarea id="description" placeholder="Product Description"></textarea>
 
+<label>
+    <input type="checkbox" id="featured">
+    Featured Product
+</label>
 
         <label>Cover Image</label><br>
 
