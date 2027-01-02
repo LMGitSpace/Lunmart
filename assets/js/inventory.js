@@ -206,13 +206,11 @@ function createCarCard(car) {
 
     let imageUrl = "assets/img/no-car.jpg";
 
-    if (car.coverImageId) {
-
-        imageUrl = storage
-            .getFileView(BUCKET_ID, car.coverImageId)
-            .toString();
-
-    }
+if (car.coverImageId) {
+    imageUrl = storage
+        .getFileView(BUCKET_ID, car.coverImageId)
+        .toString();
+}
 
     return `
 
@@ -223,9 +221,11 @@ function createCarCard(car) {
         <div class="product-img">
 
             <img
-                src="${imageUrl}"
-                alt="${car.name}"
-                style="width:100%;height:220px;object-fit:cover;">
+    src="${imageUrl}"
+    alt="${car.name || "Product"}"
+    style="width:100%;height:220px;object-fit:cover;"
+    onerror="this.onerror=null;this.src='assets/img/no-car.jpg';"
+>
 
         </div>
 
